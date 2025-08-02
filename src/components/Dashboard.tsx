@@ -8,6 +8,7 @@ import DailyCheckIn from '@/components/DailyCheckIn';
 import Navigation from '@/components/Navigation';
 import HabitReminder from '@/components/HabitReminder';
 import ReminderSettings from '@/components/ReminderSettings';
+import NotDoneReason from '@/components/NotDoneReason';
 import { useToast } from '@/hooks/use-toast';
 import type { User, Habit, CheckIn } from '@/types';
 import type { ReminderSettings as ReminderSettingsType } from '@/components/ReminderSettings';
@@ -19,7 +20,7 @@ interface DashboardProps {
   onAddHabit: () => void;
   onHabitUpdate?: (habits: Habit[]) => void;
   onCheckInsUpdate?: (checkIns: CheckIn[]) => void;
-  onNavigate: (page: 'dashboard' | 'progress') => void;
+  onNavigate: (page: 'dashboard' | 'progress' | 'feedback') => void;
 }
 
 export default function Dashboard({ user, habits, checkIns, onAddHabit, onHabitUpdate, onCheckInsUpdate, onNavigate }: DashboardProps) {
@@ -30,6 +31,7 @@ export default function Dashboard({ user, habits, checkIns, onAddHabit, onHabitU
   const [focusedHabitIndex, setFocusedHabitIndex] = useState(0);
   const [showReminderSettings, setShowReminderSettings] = useState(false);
   const [activeReminder, setActiveReminder] = useState<{ habit: Habit; id: string } | null>(null);
+  const [showNotDoneReason, setShowNotDoneReason] = useState<Habit | null>(null);
 
   // Get today's completion status for each habit
   const today = new Date().toISOString().split('T')[0];
@@ -211,6 +213,12 @@ export default function Dashboard({ user, habits, checkIns, onAddHabit, onHabitU
   };
 
   const handleQuickNotDone = (habitId: string) => {
+    const habit = habits.find(h => h.id === habitId);
+    if (!habit) return;
+    setShowNotDoneReason(habit);
+  };
+
+  const handleNotDoneWithReason = (habitId: string, reason: string) => {
     const today = new Date().toISOString().split('T')[0];
     const habit = habits.find(h => h.id === habitId);
     if (!habit) return;
@@ -220,7 +228,7 @@ export default function Dashboard({ user, habits, checkIns, onAddHabit, onHabitU
       habitId,
       date: today,
       completed: false,
-      skippedReason: 'Not done today'
+      skippedReason: reason
     };
     
     const updatedCheckIns = checkIns.filter(c => !(c.habitId === habitId && c.date === today));
@@ -232,6 +240,8 @@ export default function Dashboard({ user, habits, checkIns, onAddHabit, onHabitU
       h.id === habitId ? { ...h, currentStreak: 0 } : h
     );
     onHabitUpdate?.(updatedHabits);
+
+    setShowNotDoneReason(null);
 
     toast({
       title: "🔴 Marked as not done",
@@ -686,6 +696,15 @@ export default function Dashboard({ user, habits, checkIns, onAddHabit, onHabitU
             handleQuickComplete(activeReminder.habit.id);
             setActiveReminder(null);
           }}
+        />
+      )}
+
+      {/* Not Done Reason Modal */}
+      {showNotDoneReason && (
+        <NotDoneReason
+          habit={showNotDoneReason}
+          onConfirm={(reason) => handleNotDoneWithReason(showNotDoneReason.id, reason)}
+          onCancel={() => setShowNotDoneReason(null)}
         />
       )}
     </div>

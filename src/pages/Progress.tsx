@@ -9,7 +9,7 @@ interface ProgressPageProps {
   user: User;
   habits: Habit[];
   checkIns: CheckIn[];
-  onNavigate: (page: 'dashboard' | 'progress') => void;
+  onNavigate: (page: 'dashboard' | 'progress' | 'feedback') => void;
 }
 
 export default function ProgressPage({ user, habits, checkIns, onNavigate }: ProgressPageProps) {

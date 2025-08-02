@@ -1,9 +1,9 @@
 import { Button } from '@/components/ui/button';
-import { Home, TrendingUp } from 'lucide-react';
+import { Home, TrendingUp, Sunset } from 'lucide-react';
 
 interface NavigationProps {
-  currentPage: 'dashboard' | 'progress';
-  onNavigate: (page: 'dashboard' | 'progress') => void;
+  currentPage: 'dashboard' | 'progress' | 'feedback';
+  onNavigate: (page: 'dashboard' | 'progress' | 'feedback') => void;
 }
 
 export default function Navigation({ currentPage, onNavigate }: NavigationProps) {
@@ -26,6 +26,15 @@ export default function Navigation({ currentPage, onNavigate }: NavigationProps)
       >
         <TrendingUp className="h-4 w-4 mr-2" />
         Progress
+      </Button>
+      <Button
+        variant={currentPage === 'feedback' ? 'default' : 'ghost'}
+        size="sm"
+        className="flex-1 rounded-lg"
+        onClick={() => onNavigate('feedback')}
+      >
+        <Sunset className="h-4 w-4 mr-2" />
+        Feedback
       </Button>
     </div>
   );

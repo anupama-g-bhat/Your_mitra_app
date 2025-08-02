@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import WelcomeScreen from '@/components/WelcomeScreen';
 import Dashboard from '@/components/Dashboard';
 import ProgressPage from '@/pages/Progress';
+import EveningFeedback from '@/pages/EveningFeedback';
 import HabitForm from '@/components/HabitForm';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import type { OnboardingData, User, Habit, CheckIn } from '@/types';
@@ -10,7 +11,7 @@ const Index = () => {
   const [onboardingData, setOnboardingData] = useLocalStorage<OnboardingData | null>('yourmitra_onboarding', null);
   const [habits, setHabits] = useLocalStorage<Habit[]>('yourmitra_habits', []);
   const [checkIns, setCheckIns] = useLocalStorage<CheckIn[]>('yourmitra_checkins', []);
-  const [currentPage, setCurrentPage] = useState<'dashboard' | 'progress'>('dashboard');
+  const [currentPage, setCurrentPage] = useState<'dashboard' | 'progress' | 'feedback'>('dashboard');
   const [showAddHabit, setShowAddHabit] = useState(false);
 
   const handleOnboardingComplete = (data: OnboardingData) => {
@@ -68,8 +69,15 @@ const Index = () => {
           onCheckInsUpdate={handleCheckInsUpdate}
           onNavigate={setCurrentPage}
         />
-      ) : (
+      ) : currentPage === 'progress' ? (
         <ProgressPage
+          user={user}
+          habits={habits}
+          checkIns={checkIns}
+          onNavigate={setCurrentPage}
+        />
+      ) : (
+        <EveningFeedback
           user={user}
           habits={habits}
           checkIns={checkIns}

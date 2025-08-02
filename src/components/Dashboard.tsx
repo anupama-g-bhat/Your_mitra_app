@@ -20,6 +20,8 @@ interface DashboardProps {
 export default function Dashboard({ user, habits, checkIns, onAddHabit, onHabitUpdate, onCheckInsUpdate }: DashboardProps) {
   const [dailyQuote, setDailyQuote] = useState(getRandomQuote());
   const [showCheckIn, setShowCheckIn] = useState(false);
+  const [focusMode, setFocusMode] = useState(false);
+  const [focusedHabitIndex, setFocusedHabitIndex] = useState(0);
   
   useEffect(() => {
     // Update quote daily
@@ -50,6 +52,34 @@ export default function Dashboard({ user, habits, checkIns, onAddHabit, onHabitU
     setShowCheckIn(false);
   };
 
+  const handleRestartHabit = (habitId: string) => {
+    const today = new Date().toISOString().split('T')[0];
+    const updatedCheckIns = checkIns.filter(c => !(c.habitId === habitId && c.date === today));
+    onCheckInsUpdate?.(updatedCheckIns);
+  };
+
+  const handleQuickComplete = (habitId: string) => {
+    const today = new Date().toISOString().split('T')[0];
+    const newCheckIn: CheckIn = {
+      id: crypto.randomUUID(),
+      habitId,
+      date: today,
+      completed: true
+    };
+    
+    const updatedCheckIns = checkIns.filter(c => !(c.habitId === habitId && c.date === today));
+    onCheckInsUpdate?.(updatedCheckIns.concat(newCheckIn));
+    
+    // Update streak
+    const habit = habits.find(h => h.id === habitId);
+    if (habit && onHabitUpdate) {
+      const updatedHabits = habits.map(h => 
+        h.id === habitId ? { ...h, currentStreak: h.currentStreak + 1 } : h
+      );
+      onHabitUpdate(updatedHabits);
+    }
+  };
+
   // Get today's completion status for each habit
   const today = new Date().toISOString().split('T')[0];
   const todaysCheckIns = checkIns.filter(c => c.date === today);
@@ -63,6 +93,19 @@ export default function Dashboard({ user, habits, checkIns, onAddHabit, onHabitU
   const hasHabits = activeHabits.length > 0;
   const pendingHabits = activeHabits.filter(h => getHabitStatus(h.id) === 'pending');
   const completedHabits = activeHabits.filter(h => getHabitStatus(h.id) === 'completed');
+  const skippedHabits = activeHabits.filter(h => getHabitStatus(h.id) === 'skipped');
+
+  // Focus mode logic
+  const focusHabits = pendingHabits.length > 0 ? pendingHabits : activeHabits;
+  const currentFocusHabit = focusHabits[focusedHabitIndex];
+
+  const nextFocus = () => {
+    if (focusedHabitIndex < focusHabits.length - 1) {
+      setFocusedHabitIndex(focusedHabitIndex + 1);
+    } else {
+      setFocusedHabitIndex(0);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-background p-4">
@@ -101,11 +144,24 @@ export default function Dashboard({ user, habits, checkIns, onAddHabit, onHabitU
             <h2 className="text-xl font-semibold text-foreground">Your Journey</h2>
             
             {/* Today's Habits */}
-            <Card className="border-0 shadow-md">
+            {!focusMode ? (
+              <Card className="border-0 shadow-md">
               <CardHeader>
-                <CardTitle className="flex items-center space-x-2">
-                  <Calendar className="h-5 w-5 text-primary" />
-                  <span>Today's Focus</span>
+                <CardTitle className="flex items-center justify-between">
+                  <div className="flex items-center space-x-2">
+                    <Calendar className="h-5 w-5 text-primary" />
+                    <span>Today's Focus</span>
+                  </div>
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    onClick={() => {
+                      setFocusMode(!focusMode);
+                      setFocusedHabitIndex(0);
+                    }}
+                  >
+                    {focusMode ? 'Show All' : 'Focus Mode'}
+                  </Button>
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
@@ -157,12 +213,38 @@ export default function Dashboard({ user, habits, checkIns, onAddHabit, onHabitU
                           </Badge>
                         </div>
                       </div>
-                      <div className="text-right space-y-1">
-                        <div className="text-2xl font-bold text-primary">
-                          {habit.currentStreak}
+                      <div className="flex items-center space-x-3">
+                        <div className="text-right space-y-1">
+                          <div className="text-2xl font-bold text-primary">
+                            {habit.currentStreak}
+                          </div>
+                          <div className="text-xs text-muted-foreground">
+                            day streak
+                          </div>
                         </div>
-                        <div className="text-xs text-muted-foreground">
-                          day streak
+                        
+                        {/* Action buttons */}
+                        <div className="flex flex-col space-y-1">
+                          {status === 'pending' && (
+                            <Button 
+                              size="sm" 
+                              variant="default"
+                              onClick={() => handleQuickComplete(habit.id)}
+                              className="text-xs h-7"
+                            >
+                              ✓ Done
+                            </Button>
+                          )}
+                          {status === 'skipped' && (
+                            <Button 
+                              size="sm" 
+                              variant="outline"
+                              onClick={() => handleRestartHabit(habit.id)}
+                              className="text-xs h-7"
+                            >
+                              Try Again
+                            </Button>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -170,6 +252,77 @@ export default function Dashboard({ user, habits, checkIns, onAddHabit, onHabitU
                 })}
               </CardContent>
             </Card>
+            ) : (
+              /* Focus Mode - Single Habit */
+              <Card className="border-0 shadow-lg bg-gradient-to-br from-primary-soft to-accent-soft">
+                <CardHeader>
+                  <CardTitle className="flex items-center justify-between">
+                    <div className="flex items-center space-x-2">
+                      <Calendar className="h-5 w-5 text-primary" />
+                      <span>Focus: Right Now</span>
+                    </div>
+                    <Button 
+                      variant="ghost" 
+                      size="sm"
+                      onClick={() => setFocusMode(false)}
+                    >
+                      Exit Focus
+                    </Button>
+                  </CardTitle>
+                </CardHeader>
+                {currentFocusHabit && (
+                  <CardContent className="space-y-6">
+                    <div className="text-center space-y-4">
+                      <div className="text-sm text-muted-foreground">
+                        {focusedHabitIndex + 1} of {focusHabits.length} habits
+                      </div>
+                      
+                      <div className="space-y-2">
+                        <h3 className="text-2xl font-bold text-primary">
+                          {currentFocusHabit.to}
+                        </h3>
+                        <p className="text-muted-foreground">
+                          Instead of: {currentFocusHabit.from}
+                        </p>
+                        <p className="text-lg font-medium text-primary italic">
+                          "{currentFocusHabit.reminderMessage}"
+                        </p>
+                      </div>
+
+                      <div className="flex justify-center space-x-2">
+                        <Badge variant="secondary">
+                          {currentFocusHabit.timeOfDay}
+                        </Badge>
+                        <Badge variant={currentFocusHabit.mode === 'friendly' ? 'default' : 'secondary'}>
+                          {currentFocusHabit.mode}
+                        </Badge>
+                      </div>
+                    </div>
+
+                    <div className="flex space-x-3">
+                      <Button 
+                        variant="default" 
+                        size="lg" 
+                        className="flex-1"
+                        onClick={() => {
+                          handleQuickComplete(currentFocusHabit.id);
+                          nextFocus();
+                        }}
+                      >
+                        ✓ I Did It!
+                      </Button>
+                      <Button 
+                        variant="outline" 
+                        size="lg"
+                        onClick={nextFocus}
+                      >
+                        Next →
+                      </Button>
+                    </div>
+                  </CardContent>
+                )}
+              </Card>
+            )}
 
             {/* Check-in Button */}
             <Button 

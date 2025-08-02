@@ -58,10 +58,10 @@ export default function ProgressChart({ habits, checkIns }: ProgressChartProps) 
   }, [habits, checkIns]);
 
   const getBarColor = (status: string, isToday: boolean) => {
-    if (status === 'perfect') return 'hsl(120, 70%, 50%)'; // Green for growth/complete
-    if (status === 'partial') return 'hsl(45, 95%, 55%)'; // Yellow for partial
+    if (status === 'perfect') return 'hsl(150, 60%, 55%)'; // Fresh mint green for growth/complete
+    if (status === 'partial') return 'hsl(45, 85%, 60%)'; // Warm gold for partial
     if (isToday && status === 'none') return 'hsl(var(--muted))'; // Muted for today if not started
-    return 'hsl(0, 70%, 60%)'; // Red for not done
+    return 'hsl(330, 50%, 70%)'; // Soft rose for not done
   };
 
   const perfectDays = progressData.filter(d => d.status === 'perfect').length;
@@ -192,15 +192,15 @@ export default function ProgressChart({ habits, checkIns }: ProgressChartProps) 
           {/* Legend */}
           <div className="flex justify-center space-x-4 mt-3 text-xs">
             <div className="flex items-center space-x-1">
-              <div className="w-3 h-3 rounded" style={{ backgroundColor: 'hsl(120, 70%, 50%)' }}></div>
+              <div className="w-3 h-3 rounded" style={{ backgroundColor: 'hsl(150, 60%, 55%)' }}></div>
               <span>Complete (100%)</span>
             </div>
             <div className="flex items-center space-x-1">
-              <div className="w-3 h-3 rounded" style={{ backgroundColor: 'hsl(45, 95%, 55%)' }}></div>
+              <div className="w-3 h-3 rounded" style={{ backgroundColor: 'hsl(45, 85%, 60%)' }}></div>
               <span>Partial</span>
             </div>
             <div className="flex items-center space-x-1">
-              <div className="w-3 h-3 rounded" style={{ backgroundColor: 'hsl(0, 70%, 60%)' }}></div>
+              <div className="w-3 h-3 rounded" style={{ backgroundColor: 'hsl(330, 50%, 70%)' }}></div>
               <span>Not Done</span>
             </div>
           </div>

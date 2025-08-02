@@ -18,30 +18,30 @@ All colors MUST be HSL.
     --popover: 0 0% 100%;
     --popover-foreground: 25 20% 25%;
 
-    /* Primary: Deep Ocean Blue */
-    --primary: 210 85% 55%;
+    /* Primary: Rose Pink */
+    --primary: 330 70% 65%;
     --primary-foreground: 0 0% 100%;
-    --primary-soft: 210 75% 88%;
-    --primary-glow: 210 95% 75%;
+    --primary-soft: 330 60% 88%;
+    --primary-glow: 330 80% 75%;
 
-    /* Secondary: Calm Teal */
-    --secondary: 180 60% 70%;
-    --secondary-foreground: 180 40% 15%;
-    --secondary-soft: 180 50% 90%;
+    /* Secondary: Sage Green */
+    --secondary: 120 40% 60%;
+    --secondary-foreground: 120 30% 20%;
+    --secondary-soft: 120 35% 90%;
 
-    /* Accent: Light Sky Blue */
-    --accent: 200 80% 75%;
-    --accent-foreground: 200 50% 20%;
-    --accent-soft: 200 70% 92%;
+    /* Accent: Lavender */
+    --accent: 260 50% 75%;
+    --accent-foreground: 260 40% 25%;
+    --accent-soft: 260 40% 92%;
 
-    /* Warning: Coral (for contrast) */
+    /* Warning: Warm Coral (for contrast) */
     --warning: 15 85% 65%;
     --warning-foreground: 0 0% 98%;
 
-    /* Success: Ocean Green */
-    --success: 160 70% 60%;
+    /* Success: Fresh Mint */
+    --success: 150 60% 65%;
     --success-foreground: 0 0% 100%;
-    --success-soft: 160 60% 88%;
+    --success-soft: 150 50% 88%;
 
 
     --muted: 28 30% 92%;
@@ -98,8 +98,12 @@ All colors MUST be HSL.
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 210 40% 98%;
 
-    --warning: 45 93% 58%;
+    /* Dark mode color adjustments for Spring Garden */
+    --warning: 15 75% 60%;
     --warning-foreground: 0 0% 98%;
+    
+    --success: 150 50% 60%;
+    --success-foreground: 0 0% 98%;
 
     --border: 217.2 32.6% 17.5%;
     --input: 217.2 32.6% 17.5%;

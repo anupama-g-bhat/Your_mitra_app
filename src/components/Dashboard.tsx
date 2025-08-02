@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Heart, Plus, Calendar, Quote } from 'lucide-react';
 import { getRandomQuote } from '@/lib/quotes';
 import DailyCheckIn from '@/components/DailyCheckIn';
+import ProgressChart from '@/components/ProgressChart';
 import type { User, Habit, CheckIn } from '@/types';
 
 interface DashboardProps {
@@ -185,6 +186,9 @@ export default function Dashboard({ user, habits, checkIns, onAddHabit, onHabitU
                   : "Daily Check-in"
               }
             </Button>
+
+            {/* Progress Chart */}
+            <ProgressChart habits={habits} checkIns={checkIns} />
           </div>
         ) : (
           /* Empty State - First Time User */

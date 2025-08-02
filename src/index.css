@@ -34,15 +34,15 @@ All colors MUST be HSL.
     --accent-foreground: 250 30% 25%;
     --accent-soft: 250 35% 92%;
 
+    /* Warning: Warm Amber */
+    --warning: 45 93% 58%;
+    --warning-foreground: 0 0% 98%;
+
     /* Success: Gentle Green */
     --success: 140 50% 70%;
     --success-foreground: 0 0% 100%;
     --success-soft: 140 40% 88%;
 
-    /* Warning: Soft Amber */
-    --warning: 35 85% 70%;
-    --warning-foreground: 0 0% 100%;
-    --warning-soft: 35 75% 88%;
 
     --muted: 28 30% 92%;
     --muted-foreground: 25 15% 45%;
@@ -97,6 +97,9 @@ All colors MUST be HSL.
 
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 210 40% 98%;
+
+    --warning: 45 93% 58%;
+    --warning-foreground: 0 0% 98%;
 
     --border: 217.2 32.6% 17.5%;
     --input: 217.2 32.6% 17.5%;

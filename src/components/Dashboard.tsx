@@ -8,6 +8,7 @@ import DailyCheckIn from '@/components/DailyCheckIn';
 import Navigation from '@/components/Navigation';
 import HabitReminder from '@/components/HabitReminder';
 import ReminderSettings from '@/components/ReminderSettings';
+import { useToast } from '@/hooks/use-toast';
 import type { User, Habit, CheckIn } from '@/types';
 import type { ReminderSettings as ReminderSettingsType } from '@/components/ReminderSettings';
 
@@ -22,6 +23,7 @@ interface DashboardProps {
 }
 
 export default function Dashboard({ user, habits, checkIns, onAddHabit, onHabitUpdate, onCheckInsUpdate, onNavigate }: DashboardProps) {
+  const { toast } = useToast();
   const [dailyQuote, setDailyQuote] = useState(getRandomQuote());
   const [showCheckIn, setShowCheckIn] = useState(false);
   const [focusMode, setFocusMode] = useState(false);
@@ -113,6 +115,14 @@ export default function Dashboard({ user, habits, checkIns, onAddHabit, onHabitU
     onHabitUpdate?.(updatedHabits);
     onCheckInsUpdate?.(newCheckIns);
     setShowCheckIn(false);
+
+    // Show completion toast
+    const completedCount = newCheckIns.filter(c => c.completed).length;
+    toast({
+      title: completedCount === newCheckIns.length ? "🎉 Perfect day!" : "✅ Check-in complete!",
+      description: `${completedCount} out of ${newCheckIns.length} habits completed.`,
+      duration: 4000,
+    });
   };
 
   const handleRestartHabit = (habitId: string) => {
@@ -123,6 +133,9 @@ export default function Dashboard({ user, habits, checkIns, onAddHabit, onHabitU
 
   const handleQuickComplete = (habitId: string) => {
     const today = new Date().toISOString().split('T')[0];
+    const habit = habits.find(h => h.id === habitId);
+    if (!habit) return;
+
     const newCheckIn: CheckIn = {
       id: crypto.randomUUID(),
       habitId,
@@ -131,16 +144,51 @@ export default function Dashboard({ user, habits, checkIns, onAddHabit, onHabitU
     };
     
     const updatedCheckIns = checkIns.filter(c => !(c.habitId === habitId && c.date === today));
-    onCheckInsUpdate?.(updatedCheckIns.concat(newCheckIn));
+    const finalCheckIns = updatedCheckIns.concat(newCheckIn);
+    onCheckInsUpdate?.(finalCheckIns);
     
     // Update streak
-    const habit = habits.find(h => h.id === habitId);
-    if (habit && onHabitUpdate) {
-      const updatedHabits = habits.map(h => 
-        h.id === habitId ? { ...h, currentStreak: h.currentStreak + 1 } : h
-      );
-      onHabitUpdate(updatedHabits);
-    }
+    const updatedHabits = habits.map(h => 
+      h.id === habitId ? { ...h, currentStreak: h.currentStreak + 1 } : h
+    );
+    onHabitUpdate?.(updatedHabits);
+
+    // Show toast with undo option
+    toast({
+      title: "✅ Habit completed!",
+      description: `Great job on "${habit.to}"!`,
+      action: (
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => handleUndoComplete(habitId, habit)}
+          className="ml-2"
+        >
+          Undo
+        </Button>
+      ),
+      duration: 5000,
+    });
+  };
+
+  const handleUndoComplete = (habitId: string, habit: Habit) => {
+    const today = new Date().toISOString().split('T')[0];
+    
+    // Remove the check-in entry
+    const updatedCheckIns = checkIns.filter(c => !(c.habitId === habitId && c.date === today));
+    onCheckInsUpdate?.(updatedCheckIns);
+    
+    // Revert the streak (decrease by 1)
+    const updatedHabits = habits.map(h => 
+      h.id === habitId ? { ...h, currentStreak: Math.max(0, h.currentStreak - 1) } : h
+    );
+    onHabitUpdate?.(updatedHabits);
+
+    toast({
+      title: "↩️ Undone",
+      description: `"${habit.to}" marked as pending again.`,
+      duration: 3000,
+    });
   };
 
   const handleUpdateReminders = (habitId: string, settings: ReminderSettingsType) => {
@@ -360,6 +408,7 @@ export default function Dashboard({ user, habits, checkIns, onAddHabit, onHabitU
                         size="lg" 
                         className="flex-1"
                         onClick={() => {
+                          const habit = currentFocusHabit;
                           handleQuickComplete(currentFocusHabit.id);
                           nextFocus();
                         }}
@@ -482,6 +531,7 @@ export default function Dashboard({ user, habits, checkIns, onAddHabit, onHabitU
           onClose={() => setActiveReminder(null)}
           onSnooze={handleSnoozeReminder}
           onComplete={() => {
+            const habit = activeReminder.habit;
             handleQuickComplete(activeReminder.habit.id);
             setActiveReminder(null);
           }}

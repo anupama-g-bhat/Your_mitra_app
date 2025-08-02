@@ -49,7 +49,12 @@ const Index = () => {
 
   return (
     <>
-      <Dashboard user={user} habits={habits} onAddHabit={handleAddHabit} />
+      <Dashboard 
+        user={user} 
+        habits={habits} 
+        onAddHabit={handleAddHabit}
+        onHabitUpdate={setHabits}
+      />
       {showAddHabit && (
         <HabitForm onSave={handleSaveHabit} onCancel={handleCancelHabit} />
       )}

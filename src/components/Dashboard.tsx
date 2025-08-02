@@ -4,16 +4,19 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Heart, Plus, Calendar, Quote } from 'lucide-react';
 import { getRandomQuote } from '@/lib/quotes';
-import type { User, Habit } from '@/types';
+import DailyCheckIn from '@/components/DailyCheckIn';
+import type { User, Habit, CheckIn } from '@/types';
 
 interface DashboardProps {
   user: User;
   habits: Habit[];
   onAddHabit: () => void;
+  onHabitUpdate?: (habits: Habit[]) => void;
 }
 
-export default function Dashboard({ user, habits, onAddHabit }: DashboardProps) {
+export default function Dashboard({ user, habits, onAddHabit, onHabitUpdate }: DashboardProps) {
   const [dailyQuote, setDailyQuote] = useState(getRandomQuote());
+  const [showCheckIn, setShowCheckIn] = useState(false);
   
   useEffect(() => {
     // Update quote daily
@@ -25,6 +28,23 @@ export default function Dashboard({ user, habits, onAddHabit }: DashboardProps) 
       localStorage.setItem('lastQuoteDate', today);
     }
   }, []);
+
+  const handleCheckInComplete = (checkIns: CheckIn[]) => {
+    // Update habit streaks based on check-in results
+    const updatedHabits = habits.map(habit => {
+      const checkIn = checkIns.find(c => c.habitId === habit.id);
+      if (checkIn) {
+        return {
+          ...habit,
+          currentStreak: checkIn.completed ? habit.currentStreak + 1 : 0
+        };
+      }
+      return habit;
+    });
+    
+    onHabitUpdate?.(updatedHabits);
+    setShowCheckIn(false);
+  };
 
   const activeHabits = habits.filter(h => h.isActive);
   const hasHabits = activeHabits.length > 0;
@@ -109,7 +129,12 @@ export default function Dashboard({ user, habits, onAddHabit }: DashboardProps) 
             </Card>
 
             {/* Check-in Button */}
-            <Button variant="default" size="lg" className="w-full rounded-xl">
+            <Button 
+              onClick={() => setShowCheckIn(true)}
+              variant="default" 
+              size="lg" 
+              className="w-full rounded-xl"
+            >
               Daily Check-in
             </Button>
           </div>
@@ -164,6 +189,15 @@ export default function Dashboard({ user, habits, onAddHabit }: DashboardProps) 
           </CardContent>
         </Card>
       </div>
+
+      {/* Daily Check-in Modal */}
+      {showCheckIn && (
+        <DailyCheckIn 
+          habits={habits}
+          onComplete={handleCheckInComplete}
+          onCancel={() => setShowCheckIn(false)}
+        />
+      )}
     </div>
   );
 }

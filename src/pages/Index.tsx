@@ -3,11 +3,12 @@ import WelcomeScreen from '@/components/WelcomeScreen';
 import Dashboard from '@/components/Dashboard';
 import HabitForm from '@/components/HabitForm';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
-import type { OnboardingData, User, Habit } from '@/types';
+import type { OnboardingData, User, Habit, CheckIn } from '@/types';
 
 const Index = () => {
   const [onboardingData, setOnboardingData] = useLocalStorage<OnboardingData | null>('yourmitra_onboarding', null);
   const [habits, setHabits] = useLocalStorage<Habit[]>('yourmitra_habits', []);
+  const [checkIns, setCheckIns] = useLocalStorage<CheckIn[]>('yourmitra_checkins', []);
   const [showAddHabit, setShowAddHabit] = useState(false);
 
   const handleOnboardingComplete = (data: OnboardingData) => {
@@ -34,6 +35,12 @@ const Index = () => {
     setShowAddHabit(false);
   };
 
+  const handleCheckInsUpdate = (newCheckIns: CheckIn[]) => {
+    const today = new Date().toISOString().split('T')[0];
+    const existingCheckIns = checkIns.filter(c => c.date !== today);
+    setCheckIns([...existingCheckIns, ...newCheckIns]);
+  };
+
   // If onboarding is not completed, show welcome screen
   if (!onboardingData?.isCompleted) {
     return <WelcomeScreen onComplete={handleOnboardingComplete} />;
@@ -52,8 +59,10 @@ const Index = () => {
       <Dashboard 
         user={user} 
         habits={habits} 
+        checkIns={checkIns}
         onAddHabit={handleAddHabit}
         onHabitUpdate={setHabits}
+        onCheckInsUpdate={handleCheckInsUpdate}
       />
       {showAddHabit && (
         <HabitForm onSave={handleSaveHabit} onCancel={handleCancelHabit} />

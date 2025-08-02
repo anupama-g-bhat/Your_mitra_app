@@ -10,11 +10,13 @@ import type { User, Habit, CheckIn } from '@/types';
 interface DashboardProps {
   user: User;
   habits: Habit[];
+  checkIns: CheckIn[];
   onAddHabit: () => void;
   onHabitUpdate?: (habits: Habit[]) => void;
+  onCheckInsUpdate?: (checkIns: CheckIn[]) => void;
 }
 
-export default function Dashboard({ user, habits, onAddHabit, onHabitUpdate }: DashboardProps) {
+export default function Dashboard({ user, habits, checkIns, onAddHabit, onHabitUpdate, onCheckInsUpdate }: DashboardProps) {
   const [dailyQuote, setDailyQuote] = useState(getRandomQuote());
   const [showCheckIn, setShowCheckIn] = useState(false);
   
@@ -29,10 +31,10 @@ export default function Dashboard({ user, habits, onAddHabit, onHabitUpdate }: D
     }
   }, []);
 
-  const handleCheckInComplete = (checkIns: CheckIn[]) => {
+  const handleCheckInComplete = (newCheckIns: CheckIn[]) => {
     // Update habit streaks based on check-in results
     const updatedHabits = habits.map(habit => {
-      const checkIn = checkIns.find(c => c.habitId === habit.id);
+      const checkIn = newCheckIns.find(c => c.habitId === habit.id);
       if (checkIn) {
         return {
           ...habit,
@@ -43,11 +45,23 @@ export default function Dashboard({ user, habits, onAddHabit, onHabitUpdate }: D
     });
     
     onHabitUpdate?.(updatedHabits);
+    onCheckInsUpdate?.(newCheckIns);
     setShowCheckIn(false);
+  };
+
+  // Get today's completion status for each habit
+  const today = new Date().toISOString().split('T')[0];
+  const todaysCheckIns = checkIns.filter(c => c.date === today);
+  
+  const getHabitStatus = (habitId: string) => {
+    const checkIn = todaysCheckIns.find(c => c.habitId === habitId);
+    return checkIn ? (checkIn.completed ? 'completed' : 'skipped') : 'pending';
   };
 
   const activeHabits = habits.filter(h => h.isActive);
   const hasHabits = activeHabits.length > 0;
+  const pendingHabits = activeHabits.filter(h => getHabitStatus(h.id) === 'pending');
+  const completedHabits = activeHabits.filter(h => getHabitStatus(h.id) === 'completed');
 
   return (
     <div className="min-h-screen bg-background p-4">
@@ -94,37 +108,65 @@ export default function Dashboard({ user, habits, onAddHabit, onHabitUpdate }: D
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
-                {activeHabits.map((habit) => (
-                  <div key={habit.id} className="flex items-center justify-between p-4 bg-muted rounded-xl">
-                    <div className="space-y-1">
-                      <p className="font-medium text-foreground">
-                        {habit.to}
-                      </p>
-                      <p className="text-sm text-muted-foreground">
-                        Instead of: {habit.from}
-                      </p>
-                      <div className="flex items-center space-x-2">
-                        <Badge variant="secondary" className="text-xs">
-                          {habit.timeOfDay}
-                        </Badge>
-                        <Badge 
-                          variant={habit.mode === 'friendly' ? 'default' : habit.mode === 'gentle' ? 'secondary' : 'outline'}
-                          className="text-xs"
-                        >
-                          {habit.mode}
-                        </Badge>
+                {activeHabits.map((habit) => {
+                  const status = getHabitStatus(habit.id);
+                  return (
+                    <div key={habit.id} className={`flex items-center justify-between p-4 rounded-xl transition-all ${
+                      status === 'completed' ? 'bg-primary-soft border border-primary/20' :
+                      status === 'skipped' ? 'bg-muted opacity-60' :
+                      'bg-muted'
+                    }`}>
+                      <div className="space-y-1">
+                        <div className="flex items-center space-x-2">
+                          <p className={`font-medium ${
+                            status === 'completed' ? 'text-primary' : 
+                            status === 'skipped' ? 'text-muted-foreground line-through' :
+                            'text-foreground'
+                          }`}>
+                            {habit.to}
+                          </p>
+                          {status === 'completed' && (
+                            <Badge variant="default" className="text-xs bg-primary">
+                              ✓ Done
+                            </Badge>
+                          )}
+                          {status === 'skipped' && (
+                            <Badge variant="outline" className="text-xs">
+                              Skipped
+                            </Badge>
+                          )}
+                          {status === 'pending' && (
+                            <Badge variant="secondary" className="text-xs">
+                              Pending
+                            </Badge>
+                          )}
+                        </div>
+                        <p className="text-sm text-muted-foreground">
+                          Instead of: {habit.from}
+                        </p>
+                        <div className="flex items-center space-x-2">
+                          <Badge variant="secondary" className="text-xs">
+                            {habit.timeOfDay}
+                          </Badge>
+                          <Badge 
+                            variant={habit.mode === 'friendly' ? 'default' : habit.mode === 'gentle' ? 'secondary' : 'outline'}
+                            className="text-xs"
+                          >
+                            {habit.mode}
+                          </Badge>
+                        </div>
+                      </div>
+                      <div className="text-right space-y-1">
+                        <div className="text-2xl font-bold text-primary">
+                          {habit.currentStreak}
+                        </div>
+                        <div className="text-xs text-muted-foreground">
+                          day streak
+                        </div>
                       </div>
                     </div>
-                    <div className="text-right space-y-1">
-                      <div className="text-2xl font-bold text-primary">
-                        {habit.currentStreak}
-                      </div>
-                      <div className="text-xs text-muted-foreground">
-                        day streak
-                      </div>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </CardContent>
             </Card>
 
@@ -134,8 +176,14 @@ export default function Dashboard({ user, habits, onAddHabit, onHabitUpdate }: D
               variant="default" 
               size="lg" 
               className="w-full rounded-xl"
+              disabled={pendingHabits.length === 0}
             >
-              Daily Check-in
+              {pendingHabits.length > 0 
+                ? `Check-in (${pendingHabits.length} pending)` 
+                : completedHabits.length > 0 
+                  ? "All done for today! 🎉" 
+                  : "Daily Check-in"
+              }
             </Button>
           </div>
         ) : (

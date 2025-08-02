@@ -2,11 +2,14 @@ import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Heart, Plus, Calendar, Quote } from 'lucide-react';
+import { Heart, Plus, Calendar, Quote, Bell } from 'lucide-react';
 import { getRandomQuote } from '@/lib/quotes';
 import DailyCheckIn from '@/components/DailyCheckIn';
 import Navigation from '@/components/Navigation';
+import HabitReminder from '@/components/HabitReminder';
+import ReminderSettings from '@/components/ReminderSettings';
 import type { User, Habit, CheckIn } from '@/types';
+import type { ReminderSettings as ReminderSettingsType } from '@/components/ReminderSettings';
 
 interface DashboardProps {
   user: User;
@@ -23,6 +26,35 @@ export default function Dashboard({ user, habits, checkIns, onAddHabit, onHabitU
   const [showCheckIn, setShowCheckIn] = useState(false);
   const [focusMode, setFocusMode] = useState(false);
   const [focusedHabitIndex, setFocusedHabitIndex] = useState(0);
+  const [showReminderSettings, setShowReminderSettings] = useState(false);
+  const [activeReminder, setActiveReminder] = useState<{ habit: Habit; id: string } | null>(null);
+
+  // Get today's completion status for each habit
+  const today = new Date().toISOString().split('T')[0];
+  const todaysCheckIns = checkIns.filter(c => c.date === today);
+  
+  const getHabitStatus = (habitId: string) => {
+    const checkIn = todaysCheckIns.find(c => c.habitId === habitId);
+    return checkIn ? (checkIn.completed ? 'completed' : 'skipped') : 'pending';
+  };
+
+  const activeHabits = habits.filter(h => h.isActive);
+  const hasHabits = activeHabits.length > 0;
+  const pendingHabits = activeHabits.filter(h => getHabitStatus(h.id) === 'pending');
+  const completedHabits = activeHabits.filter(h => getHabitStatus(h.id) === 'completed');
+  const skippedHabits = activeHabits.filter(h => getHabitStatus(h.id) === 'skipped');
+
+  // Focus mode logic
+  const focusHabits = pendingHabits.length > 0 ? pendingHabits : activeHabits;
+  const currentFocusHabit = focusHabits[focusedHabitIndex];
+
+  const nextFocus = () => {
+    if (focusedHabitIndex < focusHabits.length - 1) {
+      setFocusedHabitIndex(focusedHabitIndex + 1);
+    } else {
+      setFocusedHabitIndex(0);
+    }
+  };
   
   useEffect(() => {
     // Update quote daily
@@ -33,7 +65,37 @@ export default function Dashboard({ user, habits, checkIns, onAddHabit, onHabitU
       setDailyQuote(getRandomQuote());
       localStorage.setItem('lastQuoteDate', today);
     }
-  }, []);
+
+    // Setup reminder checking
+    const checkReminders = () => {
+      const now = new Date();
+      const currentTime = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
+      
+      activeHabits.forEach(habit => {
+        const reminderSettings = localStorage.getItem(`reminder_${habit.id}`);
+        if (reminderSettings) {
+          const settings: ReminderSettingsType = JSON.parse(reminderSettings);
+          if (settings.enabled && settings.times.includes(currentTime)) {
+            // Check if we haven't shown this reminder in the last hour
+            const lastShown = localStorage.getItem(`last_reminder_${habit.id}`);
+            const lastShownTime = lastShown ? new Date(lastShown) : null;
+            const oneHourAgo = new Date(now.getTime() - 60 * 60 * 1000);
+            
+            if (!lastShownTime || lastShownTime < oneHourAgo) {
+              setActiveReminder({ habit, id: `${habit.id}_${Date.now()}` });
+              localStorage.setItem(`last_reminder_${habit.id}`, now.toISOString());
+            }
+          }
+        }
+      });
+    };
+
+    // Check reminders every minute
+    const interval = setInterval(checkReminders, 60000);
+    checkReminders(); // Check immediately
+
+    return () => clearInterval(interval);
+  }, [activeHabits]);
 
   const handleCheckInComplete = (newCheckIns: CheckIn[]) => {
     // Update habit streaks based on check-in results
@@ -81,32 +143,21 @@ export default function Dashboard({ user, habits, checkIns, onAddHabit, onHabitU
     }
   };
 
-  // Get today's completion status for each habit
-  const today = new Date().toISOString().split('T')[0];
-  const todaysCheckIns = checkIns.filter(c => c.date === today);
-  
-  const getHabitStatus = (habitId: string) => {
-    const checkIn = todaysCheckIns.find(c => c.habitId === habitId);
-    return checkIn ? (checkIn.completed ? 'completed' : 'skipped') : 'pending';
+  const handleUpdateReminders = (habitId: string, settings: ReminderSettingsType) => {
+    // Reminder settings are already saved in the component
+    console.log(`Updated reminders for habit ${habitId}:`, settings);
   };
 
-  const activeHabits = habits.filter(h => h.isActive);
-  const hasHabits = activeHabits.length > 0;
-  const pendingHabits = activeHabits.filter(h => getHabitStatus(h.id) === 'pending');
-  const completedHabits = activeHabits.filter(h => getHabitStatus(h.id) === 'completed');
-  const skippedHabits = activeHabits.filter(h => getHabitStatus(h.id) === 'skipped');
-
-  // Focus mode logic
-  const focusHabits = pendingHabits.length > 0 ? pendingHabits : activeHabits;
-  const currentFocusHabit = focusHabits[focusedHabitIndex];
-
-  const nextFocus = () => {
-    if (focusedHabitIndex < focusHabits.length - 1) {
-      setFocusedHabitIndex(focusedHabitIndex + 1);
-    } else {
-      setFocusedHabitIndex(0);
+  const handleSnoozeReminder = (minutes: number) => {
+    if (activeReminder) {
+      // Schedule reminder to show again after snooze duration
+      setTimeout(() => {
+        setActiveReminder(activeReminder);
+      }, minutes * 60 * 1000);
+      setActiveReminder(null);
     }
   };
+
 
   return (
     <div className="min-h-screen bg-background p-4">
@@ -371,16 +422,35 @@ export default function Dashboard({ user, habits, checkIns, onAddHabit, onHabitU
           </Card>
         )}
 
-        {/* Add New Habit */}
-        {hasHabits && (
+        {/* Add New Habit & Settings */}
+        <div className="flex space-x-3">
+          {hasHabits && (
+            <Button 
+              onClick={onAddHabit}
+              variant="outline" 
+              className="flex-1 rounded-xl border-dashed border-2 border-primary/30 hover:border-primary/60"
+            >
+              <Plus className="h-4 w-4 mr-2" />
+              Add Habit
+            </Button>
+          )}
           <Button 
-            onClick={onAddHabit}
+            onClick={() => setShowReminderSettings(!showReminderSettings)}
             variant="outline" 
-            className="w-full rounded-xl border-dashed border-2 border-primary/30 hover:border-primary/60"
+            size="default"
+            className="rounded-xl"
           >
-            <Plus className="h-4 w-4 mr-2" />
-            Add Another Habit
+            <Bell className="h-4 w-4 mr-2" />
+            Reminders
           </Button>
+        </div>
+
+        {/* Reminder Settings */}
+        {showReminderSettings && (
+          <ReminderSettings 
+            habits={habits} 
+            onUpdateReminders={handleUpdateReminders}
+          />
         )}
 
         {/* User Goals Reminder */}
@@ -402,6 +472,19 @@ export default function Dashboard({ user, habits, checkIns, onAddHabit, onHabitU
           habits={habits}
           onComplete={handleCheckInComplete}
           onCancel={() => setShowCheckIn(false)}
+        />
+      )}
+
+      {/* Active Reminder */}
+      {activeReminder && (
+        <HabitReminder
+          habit={activeReminder.habit}
+          onClose={() => setActiveReminder(null)}
+          onSnooze={handleSnoozeReminder}
+          onComplete={() => {
+            handleQuickComplete(activeReminder.habit.id);
+            setActiveReminder(null);
+          }}
         />
       )}
     </div>

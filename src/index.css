@@ -18,30 +18,30 @@ All colors MUST be HSL.
     --popover: 0 0% 100%;
     --popover-foreground: 25 20% 25%;
 
-    /* Primary: Warm Peach */
-    --primary: 15 85% 65%;
+    /* Primary: Deep Ocean Blue */
+    --primary: 210 85% 55%;
     --primary-foreground: 0 0% 100%;
-    --primary-soft: 15 75% 88%;
-    --primary-glow: 15 95% 75%;
+    --primary-soft: 210 75% 88%;
+    --primary-glow: 210 95% 75%;
 
-    /* Secondary: Gentle Mint */
-    --secondary: 160 40% 85%;
-    --secondary-foreground: 160 30% 25%;
-    --secondary-soft: 160 35% 92%;
+    /* Secondary: Calm Teal */
+    --secondary: 180 60% 70%;
+    --secondary-foreground: 180 40% 15%;
+    --secondary-soft: 180 50% 90%;
 
-    /* Accent: Soft Lavender */
-    --accent: 250 40% 85%;
-    --accent-foreground: 250 30% 25%;
-    --accent-soft: 250 35% 92%;
+    /* Accent: Light Sky Blue */
+    --accent: 200 80% 75%;
+    --accent-foreground: 200 50% 20%;
+    --accent-soft: 200 70% 92%;
 
-    /* Warning: Warm Amber */
-    --warning: 45 93% 58%;
+    /* Warning: Coral (for contrast) */
+    --warning: 15 85% 65%;
     --warning-foreground: 0 0% 98%;
 
-    /* Success: Gentle Green */
-    --success: 140 50% 70%;
+    /* Success: Ocean Green */
+    --success: 160 70% 60%;
     --success-foreground: 0 0% 100%;
-    --success-soft: 140 40% 88%;
+    --success-soft: 160 60% 88%;
 
 
     --muted: 28 30% 92%;

@@ -18,6 +18,18 @@ export default function EveningFeedback({ user, habits, checkIns, onNavigate }: 
     const activeHabits = habits.filter(h => h.isActive);
     const todayCheckIns = checkIns.filter(c => c.date === today);
     
+    if (activeHabits.length === 0) {
+      return {
+        total: 0,
+        completed: 0,
+        partial: 0,
+        notDone: 0,
+        pending: 0,
+        completionRate: 0,
+        notDoneReasons: []
+      };
+    }
+    
     const completed = todayCheckIns.filter(c => c.completed).length;
     const partial = todayCheckIns.filter(c => !c.completed && c.skippedReason === 'Partially completed').length;
     const notDone = todayCheckIns.filter(c => !c.completed && c.skippedReason !== 'Partially completed').length;
@@ -45,6 +57,10 @@ export default function EveningFeedback({ user, habits, checkIns, onNavigate }: 
   }, [habits, checkIns]);
 
   const weeklyTrends = useMemo(() => {
+    if (habits.length === 0) {
+      return { avgRate: 0, trend: 0, dailyRates: [] };
+    }
+    
     const last7Days = Array.from({ length: 7 }, (_, i) => {
       const date = new Date();
       date.setDate(date.getDate() - i);
@@ -58,13 +74,17 @@ export default function EveningFeedback({ user, habits, checkIns, onNavigate }: 
       return activeHabitsCount > 0 ? (completed / activeHabitsCount) * 100 : 0;
     });
 
-    const avgRate = dailyRates.reduce((sum, rate) => sum + rate, 0) / dailyRates.length;
-    const trend = dailyRates[6] - dailyRates[0]; // Today vs 7 days ago
+    const avgRate = dailyRates.length > 0 ? dailyRates.reduce((sum, rate) => sum + rate, 0) / dailyRates.length : 0;
+    const trend = dailyRates.length >= 2 ? dailyRates[6] - dailyRates[0] : 0; // Today vs 7 days ago
 
     return { avgRate, trend, dailyRates };
   }, [habits, checkIns]);
 
   const getMotivationalMessage = () => {
+    if (todayAnalysis.total === 0) {
+      return "🌱 Ready to start your journey? Add your first habit to begin!";
+    }
+    
     if (todayAnalysis.completionRate >= 100) {
       return "🎉 Perfect day! You're absolutely crushing your goals!";
     } else if (todayAnalysis.completionRate >= 80) {
@@ -80,6 +100,11 @@ export default function EveningFeedback({ user, habits, checkIns, onNavigate }: 
 
   const getInsights = () => {
     const insights = [];
+    
+    if (todayAnalysis.total === 0) {
+      insights.push("✨ Welcome to YourMitra! Start by adding your first habit transformation.");
+      return insights;
+    }
     
     if (todayAnalysis.completionRate > weeklyTrends.avgRate) {
       insights.push("📈 You performed better than your weekly average!");

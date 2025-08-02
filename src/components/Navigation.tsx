@@ -19,15 +19,6 @@ export default function Navigation({ currentPage, onNavigate }: NavigationProps)
         Dashboard
       </Button>
       <Button
-        variant={currentPage === 'progress' ? 'default' : 'ghost'}
-        size="sm"
-        className="flex-1 rounded-lg"
-        onClick={() => onNavigate('progress')}
-      >
-        <TrendingUp className="h-4 w-4 mr-2" />
-        Progress
-      </Button>
-      <Button
         variant={currentPage === 'feedback' ? 'default' : 'ghost'}
         size="sm"
         className="flex-1 rounded-lg"
@@ -35,6 +26,15 @@ export default function Navigation({ currentPage, onNavigate }: NavigationProps)
       >
         <Sunset className="h-4 w-4 mr-2" />
         Feedback
+      </Button>
+      <Button
+        variant={currentPage === 'progress' ? 'default' : 'ghost'}
+        size="sm"
+        className="flex-1 rounded-lg"
+        onClick={() => onNavigate('progress')}
+      >
+        <TrendingUp className="h-4 w-4 mr-2" />
+        Progress
       </Button>
     </div>
   );

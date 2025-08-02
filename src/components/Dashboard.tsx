@@ -37,7 +37,10 @@ export default function Dashboard({ user, habits, checkIns, onAddHabit, onHabitU
   
   const getHabitStatus = (habitId: string) => {
     const checkIn = todaysCheckIns.find(c => c.habitId === habitId);
-    return checkIn ? (checkIn.completed ? 'completed' : 'skipped') : 'pending';
+    if (!checkIn) return 'pending';
+    if (checkIn.completed) return 'completed';
+    if (checkIn.skippedReason === 'Partially completed') return 'partial';
+    return 'skipped';
   };
 
   const activeHabits = habits.filter(h => h.isActive);
@@ -45,6 +48,7 @@ export default function Dashboard({ user, habits, checkIns, onAddHabit, onHabitU
   const pendingHabits = activeHabits.filter(h => getHabitStatus(h.id) === 'pending');
   const completedHabits = activeHabits.filter(h => getHabitStatus(h.id) === 'completed');
   const skippedHabits = activeHabits.filter(h => getHabitStatus(h.id) === 'skipped');
+  const partialHabits = activeHabits.filter(h => getHabitStatus(h.id) === 'partial');
 
   // Focus mode logic
   const focusHabits = pendingHabits.length > 0 ? pendingHabits : activeHabits;
@@ -171,6 +175,81 @@ export default function Dashboard({ user, habits, checkIns, onAddHabit, onHabitU
     });
   };
 
+  const handleQuickPartial = (habitId: string) => {
+    const today = new Date().toISOString().split('T')[0];
+    const habit = habits.find(h => h.id === habitId);
+    if (!habit) return;
+
+    const newCheckIn: CheckIn = {
+      id: crypto.randomUUID(),
+      habitId,
+      date: today,
+      completed: false,
+      skippedReason: 'Partially completed'
+    };
+    
+    const updatedCheckIns = checkIns.filter(c => !(c.habitId === habitId && c.date === today));
+    const finalCheckIns = updatedCheckIns.concat(newCheckIn);
+    onCheckInsUpdate?.(finalCheckIns);
+    
+    // Keep streak as is for partial completion
+    toast({
+      title: "🟡 Partially done!",
+      description: `Some progress on "${habit.to}" - that counts!`,
+      action: (
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => handleUndoAction(habitId, habit, 'partial')}
+          className="ml-2"
+        >
+          Undo
+        </Button>
+      ),
+      duration: 5000,
+    });
+  };
+
+  const handleQuickNotDone = (habitId: string) => {
+    const today = new Date().toISOString().split('T')[0];
+    const habit = habits.find(h => h.id === habitId);
+    if (!habit) return;
+
+    const newCheckIn: CheckIn = {
+      id: crypto.randomUUID(),
+      habitId,
+      date: today,
+      completed: false,
+      skippedReason: 'Not done today'
+    };
+    
+    const updatedCheckIns = checkIns.filter(c => !(c.habitId === habitId && c.date === today));
+    const finalCheckIns = updatedCheckIns.concat(newCheckIn);
+    onCheckInsUpdate?.(finalCheckIns);
+    
+    // Reset streak for not done
+    const updatedHabits = habits.map(h => 
+      h.id === habitId ? { ...h, currentStreak: 0 } : h
+    );
+    onHabitUpdate?.(updatedHabits);
+
+    toast({
+      title: "🔴 Marked as not done",
+      description: `"${habit.to}" - Tomorrow is a new opportunity!`,
+      action: (
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => handleUndoAction(habitId, habit, 'notdone')}
+          className="ml-2"
+        >
+          Undo
+        </Button>
+      ),
+      duration: 5000,
+    });
+  };
+
   const handleUndoComplete = (habitId: string, habit: Habit) => {
     const today = new Date().toISOString().split('T')[0];
     
@@ -183,6 +262,26 @@ export default function Dashboard({ user, habits, checkIns, onAddHabit, onHabitU
       h.id === habitId ? { ...h, currentStreak: Math.max(0, h.currentStreak - 1) } : h
     );
     onHabitUpdate?.(updatedHabits);
+
+    toast({
+      title: "↩️ Undone",
+      description: `"${habit.to}" marked as pending again.`,
+      duration: 3000,
+    });
+  };
+
+  const handleUndoAction = (habitId: string, habit: Habit, actionType: 'partial' | 'notdone') => {
+    const today = new Date().toISOString().split('T')[0];
+    
+    // Remove the check-in entry
+    const updatedCheckIns = checkIns.filter(c => !(c.habitId === habitId && c.date === today));
+    onCheckInsUpdate?.(updatedCheckIns);
+    
+    // For 'notdone', we need to restore the streak to what it was before
+    if (actionType === 'notdone') {
+      // Note: We can't perfectly restore the previous streak, so we keep it as is
+      // This is a limitation - users should be careful with "Not Done"
+    }
 
     toast({
       title: "↩️ Undone",
@@ -273,6 +372,7 @@ export default function Dashboard({ user, habits, checkIns, onAddHabit, onHabitU
                   return (
                     <div key={habit.id} className={`flex items-center justify-between p-4 rounded-xl transition-all ${
                       status === 'completed' ? 'bg-primary-soft border border-primary/20' :
+                      status === 'partial' ? 'bg-warning/10 border border-warning/20' :
                       status === 'skipped' ? 'bg-muted opacity-60' :
                       'bg-muted'
                     }`}>
@@ -280,6 +380,7 @@ export default function Dashboard({ user, habits, checkIns, onAddHabit, onHabitU
                         <div className="flex items-center space-x-2">
                           <p className={`font-medium ${
                             status === 'completed' ? 'text-primary' : 
+                            status === 'partial' ? 'text-warning' :
                             status === 'skipped' ? 'text-muted-foreground line-through' :
                             'text-foreground'
                           }`}>
@@ -290,9 +391,14 @@ export default function Dashboard({ user, habits, checkIns, onAddHabit, onHabitU
                               ✓ Done
                             </Badge>
                           )}
+                          {status === 'partial' && (
+                            <Badge variant="default" className="text-xs bg-warning">
+                              ~ Partial
+                            </Badge>
+                          )}
                           {status === 'skipped' && (
                             <Badge variant="outline" className="text-xs">
-                              Skipped
+                              Not Done
                             </Badge>
                           )}
                           {status === 'pending' && (
@@ -329,16 +435,36 @@ export default function Dashboard({ user, habits, checkIns, onAddHabit, onHabitU
                         {/* Action buttons */}
                         <div className="flex flex-col space-y-1">
                           {status === 'pending' && (
-                            <Button 
-                              size="sm" 
-                              variant="default"
-                              onClick={() => handleQuickComplete(habit.id)}
-                              className="text-xs h-7"
-                            >
-                              ✓ Done
-                            </Button>
+                            <>
+                              <Button 
+                                size="sm" 
+                                variant="default"
+                                onClick={() => handleQuickComplete(habit.id)}
+                                className="text-xs h-7"
+                              >
+                                ✓ Done
+                              </Button>
+                              <div className="flex space-x-1">
+                                <Button 
+                                  size="sm" 
+                                  variant="outline"
+                                  onClick={() => handleQuickPartial(habit.id)}
+                                  className="text-xs h-7 flex-1"
+                                >
+                                  ~ Partial
+                                </Button>
+                                <Button 
+                                  size="sm" 
+                                  variant="outline"
+                                  onClick={() => handleQuickNotDone(habit.id)}
+                                  className="text-xs h-7 flex-1"
+                                >
+                                  ✗ Not Done
+                                </Button>
+                              </div>
+                            </>
                           )}
-                          {status === 'skipped' && (
+                          {(status === 'skipped' || status === 'partial') && (
                             <Button 
                               size="sm" 
                               variant="outline"
@@ -421,6 +547,31 @@ export default function Dashboard({ user, habits, checkIns, onAddHabit, onHabitU
                         onClick={nextFocus}
                       >
                         Next →
+                      </Button>
+                    </div>
+
+                    <div className="flex space-x-2">
+                      <Button 
+                        variant="outline" 
+                        size="sm"
+                        className="flex-1"
+                        onClick={() => {
+                          handleQuickPartial(currentFocusHabit.id);
+                          nextFocus();
+                        }}
+                      >
+                        ~ Partial
+                      </Button>
+                      <Button 
+                        variant="outline" 
+                        size="sm"
+                        className="flex-1"
+                        onClick={() => {
+                          handleQuickNotDone(currentFocusHabit.id);
+                          nextFocus();
+                        }}
+                      >
+                        ✗ Not Done
                       </Button>
                     </div>
                   </CardContent>

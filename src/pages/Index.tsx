@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import WelcomeScreen from '@/components/WelcomeScreen';
 import Dashboard from '@/components/Dashboard';
+import ProgressPage from '@/pages/Progress';
 import HabitForm from '@/components/HabitForm';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import type { OnboardingData, User, Habit, CheckIn } from '@/types';
@@ -9,6 +10,7 @@ const Index = () => {
   const [onboardingData, setOnboardingData] = useLocalStorage<OnboardingData | null>('yourmitra_onboarding', null);
   const [habits, setHabits] = useLocalStorage<Habit[]>('yourmitra_habits', []);
   const [checkIns, setCheckIns] = useLocalStorage<CheckIn[]>('yourmitra_checkins', []);
+  const [currentPage, setCurrentPage] = useState<'dashboard' | 'progress'>('dashboard');
   const [showAddHabit, setShowAddHabit] = useState(false);
 
   const handleOnboardingComplete = (data: OnboardingData) => {
@@ -56,14 +58,24 @@ const Index = () => {
 
   return (
     <>
-      <Dashboard 
-        user={user} 
-        habits={habits} 
-        checkIns={checkIns}
-        onAddHabit={handleAddHabit}
-        onHabitUpdate={setHabits}
-        onCheckInsUpdate={handleCheckInsUpdate}
-      />
+      {currentPage === 'dashboard' ? (
+        <Dashboard 
+          user={user} 
+          habits={habits} 
+          checkIns={checkIns}
+          onAddHabit={handleAddHabit}
+          onHabitUpdate={setHabits}
+          onCheckInsUpdate={handleCheckInsUpdate}
+          onNavigate={setCurrentPage}
+        />
+      ) : (
+        <ProgressPage
+          user={user}
+          habits={habits}
+          checkIns={checkIns}
+          onNavigate={setCurrentPage}
+        />
+      )}
       {showAddHabit && (
         <HabitForm onSave={handleSaveHabit} onCancel={handleCancelHabit} />
       )}

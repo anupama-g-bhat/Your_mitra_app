@@ -58,10 +58,10 @@ export default function ProgressChart({ habits, checkIns }: ProgressChartProps) 
   }, [habits, checkIns]);
 
   const getBarColor = (status: string, isToday: boolean) => {
-    if (status === 'perfect') return 'hsl(var(--primary))';
-    if (status === 'partial') return 'hsl(var(--warning))';
-    if (isToday && status === 'none') return 'hsl(var(--muted))';
-    return 'hsl(var(--muted-foreground) / 0.3)';
+    if (status === 'perfect') return 'hsl(120, 70%, 50%)'; // Green for growth/complete
+    if (status === 'partial') return 'hsl(45, 95%, 55%)'; // Yellow for partial
+    if (isToday && status === 'none') return 'hsl(var(--muted))'; // Muted for today if not started
+    return 'hsl(0, 70%, 60%)'; // Red for not done
   };
 
   const perfectDays = progressData.filter(d => d.status === 'perfect').length;
@@ -119,7 +119,9 @@ export default function ProgressChart({ habits, checkIns }: ProgressChartProps) 
               <div 
                 className="bg-primary h-3 rounded-full transition-all duration-500 ease-out"
                 style={{ 
-                  width: `${todayStats.total > 0 ? (todayStats.completed / todayStats.total) * 100 : 0}%` 
+                  width: `${todayStats.total > 0 ? (todayStats.completed / todayStats.total) * 100 : 0}%`,
+                  backgroundColor: todayStats.completed === todayStats.total && todayStats.total > 0 ? 'hsl(120, 70%, 50%)' : 
+                                 todayStats.completed > 0 ? 'hsl(45, 95%, 55%)' : 'hsl(0, 70%, 60%)'
                 }}
               />
             </div>
@@ -190,16 +192,16 @@ export default function ProgressChart({ habits, checkIns }: ProgressChartProps) 
           {/* Legend */}
           <div className="flex justify-center space-x-4 mt-3 text-xs">
             <div className="flex items-center space-x-1">
-              <div className="w-3 h-3 bg-primary rounded"></div>
-              <span>Perfect (100%)</span>
+              <div className="w-3 h-3 rounded" style={{ backgroundColor: 'hsl(120, 70%, 50%)' }}></div>
+              <span>Complete (100%)</span>
             </div>
             <div className="flex items-center space-x-1">
-              <div className="w-3 h-3 bg-warning rounded"></div>
+              <div className="w-3 h-3 rounded" style={{ backgroundColor: 'hsl(45, 95%, 55%)' }}></div>
               <span>Partial</span>
             </div>
             <div className="flex items-center space-x-1">
-              <div className="w-3 h-3 bg-muted rounded"></div>
-              <span>Incomplete</span>
+              <div className="w-3 h-3 rounded" style={{ backgroundColor: 'hsl(0, 70%, 60%)' }}></div>
+              <span>Not Done</span>
             </div>
           </div>
         </CardContent>

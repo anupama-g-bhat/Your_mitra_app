@@ -5,7 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Heart, Plus, Calendar, Quote } from 'lucide-react';
 import { getRandomQuote } from '@/lib/quotes';
 import DailyCheckIn from '@/components/DailyCheckIn';
-import ProgressChart from '@/components/ProgressChart';
+import Navigation from '@/components/Navigation';
 import type { User, Habit, CheckIn } from '@/types';
 
 interface DashboardProps {
@@ -15,9 +15,10 @@ interface DashboardProps {
   onAddHabit: () => void;
   onHabitUpdate?: (habits: Habit[]) => void;
   onCheckInsUpdate?: (checkIns: CheckIn[]) => void;
+  onNavigate: (page: 'dashboard' | 'progress') => void;
 }
 
-export default function Dashboard({ user, habits, checkIns, onAddHabit, onHabitUpdate, onCheckInsUpdate }: DashboardProps) {
+export default function Dashboard({ user, habits, checkIns, onAddHabit, onHabitUpdate, onCheckInsUpdate, onNavigate }: DashboardProps) {
   const [dailyQuote, setDailyQuote] = useState(getRandomQuote());
   const [showCheckIn, setShowCheckIn] = useState(false);
   const [focusMode, setFocusMode] = useState(false);
@@ -137,6 +138,9 @@ export default function Dashboard({ user, habits, checkIns, onAddHabit, onHabitU
             </div>
           </CardContent>
         </Card>
+
+        {/* Navigation */}
+        <Navigation currentPage="dashboard" onNavigate={onNavigate} />
 
         {/* Progress Section */}
         {hasHabits ? (
@@ -339,9 +343,6 @@ export default function Dashboard({ user, habits, checkIns, onAddHabit, onHabitU
                   : "Daily Check-in"
               }
             </Button>
-
-            {/* Progress Chart */}
-            <ProgressChart habits={habits} checkIns={checkIns} />
           </div>
         ) : (
           /* Empty State - First Time User */

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import WelcomeScreen from '@/components/WelcomeScreen';
 import Dashboard from '@/components/Dashboard';
+import HabitForm from '@/components/HabitForm';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import type { OnboardingData, User, Habit } from '@/types';
 
@@ -15,7 +16,22 @@ const Index = () => {
 
   const handleAddHabit = () => {
     setShowAddHabit(true);
-    // TODO: Implement habit creation modal
+  };
+
+  const handleSaveHabit = (habitData: Omit<Habit, 'id' | 'createdAt' | 'currentStreak' | 'isActive'>) => {
+    const newHabit: Habit = {
+      ...habitData,
+      id: crypto.randomUUID(),
+      createdAt: new Date(),
+      currentStreak: 0,
+      isActive: true
+    };
+    setHabits([...habits, newHabit]);
+    setShowAddHabit(false);
+  };
+
+  const handleCancelHabit = () => {
+    setShowAddHabit(false);
   };
 
   // If onboarding is not completed, show welcome screen
@@ -31,7 +47,14 @@ const Index = () => {
     freeTimeBlocks: onboardingData.freeTimeBlocks!
   };
 
-  return <Dashboard user={user} habits={habits} onAddHabit={handleAddHabit} />;
+  return (
+    <>
+      <Dashboard user={user} habits={habits} onAddHabit={handleAddHabit} />
+      {showAddHabit && (
+        <HabitForm onSave={handleSaveHabit} onCancel={handleCancelHabit} />
+      )}
+    </>
+  );
 };
 
 export default Index;

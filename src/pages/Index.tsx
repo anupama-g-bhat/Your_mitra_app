@@ -1,14 +1,37 @@
-// Update this page (the content is just a fallback if you fail to update the page)
+import { useState, useEffect } from 'react';
+import WelcomeScreen from '@/components/WelcomeScreen';
+import Dashboard from '@/components/Dashboard';
+import { useLocalStorage } from '@/hooks/useLocalStorage';
+import type { OnboardingData, User, Habit } from '@/types';
 
 const Index = () => {
-  return (
-    <div className="min-h-screen flex items-center justify-center bg-background">
-      <div className="text-center">
-        <h1 className="text-4xl font-bold mb-4">Welcome to Your Blank App</h1>
-        <p className="text-xl text-muted-foreground">Start building your amazing project here!</p>
-      </div>
-    </div>
-  );
+  const [onboardingData, setOnboardingData] = useLocalStorage<OnboardingData | null>('yourmitra_onboarding', null);
+  const [habits, setHabits] = useLocalStorage<Habit[]>('yourmitra_habits', []);
+  const [showAddHabit, setShowAddHabit] = useState(false);
+
+  const handleOnboardingComplete = (data: OnboardingData) => {
+    setOnboardingData(data);
+  };
+
+  const handleAddHabit = () => {
+    setShowAddHabit(true);
+    // TODO: Implement habit creation modal
+  };
+
+  // If onboarding is not completed, show welcome screen
+  if (!onboardingData?.isCompleted) {
+    return <WelcomeScreen onComplete={handleOnboardingComplete} />;
+  }
+
+  // Convert onboarding data to user data
+  const user: User = {
+    name: onboardingData.name!,
+    topGoal: onboardingData.topGoal!,
+    interests: onboardingData.interests!,
+    freeTimeBlocks: onboardingData.freeTimeBlocks!
+  };
+
+  return <Dashboard user={user} habits={habits} onAddHabit={handleAddHabit} />;
 };
 
 export default Index;

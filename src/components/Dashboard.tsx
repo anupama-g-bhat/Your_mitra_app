@@ -1,0 +1,169 @@
+import { useState, useEffect } from 'react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Heart, Plus, Calendar, Quote } from 'lucide-react';
+import { getRandomQuote } from '@/lib/quotes';
+import type { User, Habit } from '@/types';
+
+interface DashboardProps {
+  user: User;
+  habits: Habit[];
+  onAddHabit: () => void;
+}
+
+export default function Dashboard({ user, habits, onAddHabit }: DashboardProps) {
+  const [dailyQuote, setDailyQuote] = useState(getRandomQuote());
+  
+  useEffect(() => {
+    // Update quote daily
+    const today = new Date().toDateString();
+    const lastQuoteDate = localStorage.getItem('lastQuoteDate');
+    
+    if (lastQuoteDate !== today) {
+      setDailyQuote(getRandomQuote());
+      localStorage.setItem('lastQuoteDate', today);
+    }
+  }, []);
+
+  const activeHabits = habits.filter(h => h.isActive);
+  const hasHabits = activeHabits.length > 0;
+
+  return (
+    <div className="min-h-screen bg-background p-4">
+      <div className="max-w-2xl mx-auto space-y-6">
+        {/* Header */}
+        <div className="text-center space-y-2">
+          <div className="flex items-center justify-center space-x-2">
+            <Heart className="h-6 w-6 text-primary" />
+            <h1 className="text-2xl font-bold text-foreground">YourMitra</h1>
+          </div>
+          <p className="text-muted-foreground">
+            Hello, {user.name}! Ready to grow together? 🌱
+          </p>
+        </div>
+
+        {/* Daily Quote */}
+        <Card className="border-0 shadow-lg bg-gradient-to-r from-primary-soft to-accent-soft">
+          <CardContent className="p-6">
+            <div className="flex items-start space-x-3">
+              <Quote className="h-5 w-5 text-primary mt-1 flex-shrink-0" />
+              <div>
+                <p className="text-foreground font-medium italic">
+                  "{dailyQuote.text}"
+                </p>
+                <p className="text-muted-foreground text-sm mt-2">
+                  — Daily inspiration
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Progress Section */}
+        {hasHabits ? (
+          <div className="space-y-4">
+            <h2 className="text-xl font-semibold text-foreground">Your Journey</h2>
+            
+            {/* Today's Habits */}
+            <Card className="border-0 shadow-md">
+              <CardHeader>
+                <CardTitle className="flex items-center space-x-2">
+                  <Calendar className="h-5 w-5 text-primary" />
+                  <span>Today's Focus</span>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                {activeHabits.map((habit) => (
+                  <div key={habit.id} className="flex items-center justify-between p-4 bg-muted rounded-xl">
+                    <div className="space-y-1">
+                      <p className="font-medium text-foreground">
+                        {habit.to}
+                      </p>
+                      <p className="text-sm text-muted-foreground">
+                        Instead of: {habit.from}
+                      </p>
+                      <div className="flex items-center space-x-2">
+                        <Badge variant="secondary" className="text-xs">
+                          {habit.timeOfDay}
+                        </Badge>
+                        <Badge 
+                          variant={habit.mode === 'friendly' ? 'default' : habit.mode === 'gentle' ? 'secondary' : 'outline'}
+                          className="text-xs"
+                        >
+                          {habit.mode}
+                        </Badge>
+                      </div>
+                    </div>
+                    <div className="text-right space-y-1">
+                      <div className="text-2xl font-bold text-primary">
+                        {habit.currentStreak}
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        day streak
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+
+            {/* Check-in Button */}
+            <Button variant="default" size="lg" className="w-full rounded-xl">
+              Daily Check-in
+            </Button>
+          </div>
+        ) : (
+          /* Empty State - First Time User */
+          <Card className="border-0 shadow-lg text-center p-8">
+            <CardContent className="space-y-4">
+              <div className="mx-auto w-16 h-16 bg-primary-soft rounded-full flex items-center justify-center">
+                <Plus className="h-8 w-8 text-primary" />
+              </div>
+              <div className="space-y-2">
+                <h3 className="text-xl font-semibold text-foreground">
+                  Your journey starts today
+                </h3>
+                <p className="text-muted-foreground">
+                  Let's grow together! Add your first habit to begin your transformation.
+                </p>
+              </div>
+              <Button 
+                onClick={onAddHabit}
+                variant="warm" 
+                size="lg" 
+                className="rounded-xl"
+              >
+                Add Your First Habit
+              </Button>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Add New Habit */}
+        {hasHabits && (
+          <Button 
+            onClick={onAddHabit}
+            variant="outline" 
+            className="w-full rounded-xl border-dashed border-2 border-primary/30 hover:border-primary/60"
+          >
+            <Plus className="h-4 w-4 mr-2" />
+            Add Another Habit
+          </Button>
+        )}
+
+        {/* User Goals Reminder */}
+        <Card className="border-0 shadow-md bg-accent-soft">
+          <CardContent className="p-4">
+            <div className="space-y-2">
+              <h4 className="font-medium text-foreground">Your Goal</h4>
+              <p className="text-sm text-muted-foreground italic">
+                "{user.topGoal}"
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}
